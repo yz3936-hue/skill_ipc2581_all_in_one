@@ -1,0 +1,30 @@
+﻿{
+  "RequestedGuiPreset": "FULL",
+  "Format": "IPC2581-A",
+  "FormatArgument": "1.02",
+  "Units": "INCH",
+  "CliOptions": "-f 1.02 -u INCH -l -R -b -c -p -t -d -n -O -I -D -M -S -e",
+  "SelectedContent": {
+    "LayerStackup": "-l",
+    "BOM": "-b",
+    "ComponentAssembly": "-c",
+    "ComponentPackages": "-p",
+    "LandPatterns": "-t",
+    "DeviceDescriptions": "-d",
+    "LogicalAndPhysicalNetlist": "-n",
+    "OuterCopper": "-O",
+    "InnerCopper": "-I",
+    "Documentation": "-D",
+    "MiscellaneousFabrication": "-M",
+    "SolderMaskPasteLegend": "-S",
+    "RegularDrill": "-R",
+    "VectorText": "-e"
+  },
+  "NotSelected": [
+    "Backdrill -K",
+    "Compression -z",
+    "CrossSectionOnly -y"
+  ],
+  "Mapping": "Actual copper Film names via -x; does not promise all non-copper films",
+  "ModeVerification": "FULL is requested GUI preset; CLI supplies individual content flags. No standalone FULL flag confirmed. Equivalence to manual GUI FULL XML not yet tested."
+}

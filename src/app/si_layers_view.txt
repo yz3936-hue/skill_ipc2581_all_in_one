@@ -1,0 +1,10 @@
+# v38: independent cross-section baseline. Never filter out a conductor.
+# Include stackup fields so multi-stackup designs cannot look like a complete primary-only list.
+LAYER
+LAYER_SORT
+LAYER_SUBCLASS
+LAYER_CONDUCTOR
+LAYER_ARTWORK
+LAYER_STACKUP_NAME
+LAYER_STACKUP_TYPE
+END

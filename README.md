@@ -1,2 +1,56 @@
-# skill_ipc2581_all_in_one
-skill_ipc2581_all_in_one
+# IPC-2581 疊圖比對（skill_ipc2581_all_in_one）
+
+把 SI 提供的 BRD 以 IPC-2581 匯入 Final BRD，成為 `ipc_` 開頭的黃色參考層，直接在 Final 上比對 SI 走線。
+Final 一張、SI 可一次加入多張（DDR／PCIe／NAND），整批自動處理；只動工作副本，原始 SI 與 Final 不變。
+
+## 下載最新版
+
+**最新正式版：V48.1** → [releases/IPC2581_Overlay_v48_1.zip](releases/IPC2581_Overlay_v48_1.zip)
+（同內容 7z：[releases/IPC2581_Overlay_v48_1.7z](releases/IPC2581_Overlay_v48_1.7z)）
+
+在 GitHub 網頁點上面的連結，再按右上角的「Download raw file」（下載圖示）即可下載。
+解壓後請先看裡面的 `Readme.txt`。
+
+## 快速使用
+
+1. 解壓到新的資料夾（例如 `C:/skill/IPC2581_Overlay_v48_1`），不要覆蓋或混放舊版
+2. 執行 `Start.cmd`（`app` 資料夾是必要程式，請完整保留）
+3. 選 Allegro 執行版本（17.2／17.4／24.1／25.1），沒自動找到時按「指定程式」選 `allegro.exe`
+4. 上方加入 Final，下方加入 SI（標籤選填），按「開始疊圖」
+
+成品放在 Final 同一個資料夾，檔名為 `<Final>_final+<SI>_<標籤>.brd`，同名時自動加 `_2`、`_3`。
+工作紀錄在 Final 旁的 `IPC2581_work`，回報問題時請一併提供。
+
+## 資料夾說明
+
+| 位置 | 內容 |
+|---|---|
+| `releases/` | 每一版的壓縮檔，下載這裡的就好 |
+| `src/` | 最新版的原始檔（與壓縮檔內容相同），方便在網頁上直接看內容與每版差異 |
+| `docs/` | 簡報與介面示意圖 |
+
+## 簡報
+
+- [組內功能介紹與使用教學](docs/IPC2581_Overlay_team_intro.pptx)
+- [主管簡報：導入效益說明](docs/IPC2581_Overlay_manager_brief.pptx)
+
+## 介面示意（V48.1）
+
+![IPC-2581 疊圖比對 V48.1 示意圖](docs/IPC2581_Overlay_v48_1_mockup.png)
+
+## 版本紀錄
+
+| 版本 | 重點 |
+|---|---|
+| V48.1 | 精簡發行檔案、整理啟動位置（Start.cmd + app）、更新版本標記；疊圖邏輯沿用 V48 |
+| V47–V48 | 依本次輸入判斷是否可走免開 SI；Final 在上、SI 多檔清單在下 |
+| V40–V43 | 免開 SI 快速路徑：直接讀 SI 銅層清單與 Film 參數後匯出，未通過改走原流程 |
+| V38–V39 | 銅層清單獨立核對；修正前先記錄 Film 設定 |
+| V35 | 改為命令列批次匯入（ipc2581_in），不再操作 IPC2581 In 視窗 |
+
+V48.1 以前的版本節點整理自程式內的版本註記，舊版壓縮檔未收錄。
+
+## 環境與狀態
+
+Windows、Allegro PCB Editor 17.2／17.4／24.1／25.1、Windows PowerShell 5.1。
+V48.1 已完成離線檢查，**尚未在 Windows／Allegro 逐版實測**；第一次請先拿一組板子試跑。

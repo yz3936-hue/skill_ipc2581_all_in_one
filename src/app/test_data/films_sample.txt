@@ -1,0 +1,15 @@
+﻿Drill_Drawing_1-6
+Component_BTM
+Component_Top
+TOP
+L2
+L3
+L4
+L5
+BOTTOM
+SolderMask_TOP
+SolderMask_BOT
+PasteMask_TOP
+PasteMask_BOT
+Silkscreen_TOP
+Silkscreen_BOT

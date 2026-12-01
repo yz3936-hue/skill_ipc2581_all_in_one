@@ -1,0 +1,4 @@
+src/** -text
+*.7z binary
+*.zip binary
+*.pptx binary
