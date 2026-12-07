@@ -104,7 +104,7 @@ function Publish-ReusedOutputs($plan,[string]$target) {
         try { Assert-ReuseIdentity (Get-ReuseInputIdentity $r.Source $target (Get-ReuseContext)) $alias.Identity }
         catch { Remove-Item -LiteralPath $out -ErrorAction Stop; throw }
         [pscustomobject]@{
-            ToolVersion='49.1';Mode='reused_result';Row=$r.Row;Source=$r.Source;Final=$target;Tag=$r.Tag
+            ToolVersion='49.2';Mode='reused_result';Row=$r.Row;Source=$r.Source;Final=$target;Tag=$r.Tag
             Identity=$alias.Identity;CanonicalJob=$g.Job;CanonicalOutput=$g.Output;Output=$out;OutputHash=$g.OutputHash
             InputAndOutputHashesVerified=$true;ElapsedMs=$watch.ElapsedMilliseconds;TimeUtc=[DateTime]::UtcNow.ToString('o')
         } | ConvertTo-Json -Depth 7 | Set-Content -LiteralPath (Join-Path $folder 'reuse_result.json') -Encoding UTF8

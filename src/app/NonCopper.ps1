@@ -234,9 +234,10 @@ function Test-NonCopperRules {
     if ($mixed.Selected.Count -ne 0) { throw '非銅層測試失敗：混合 Film 未被擋下。' }
     $copper = Get-NonCopperFilms @((& $f 'TOP' @('ETCH/TOP','PIN/SOLDERMASK_TOP')))
     if ($copper.Selected.Count -ne 0) { throw '非銅層測試失敗：銅層 Film 不可納入。' }
-    $template = "# OUTER_COPPER_LAYERS INNER_COPPER_LAYERS DOCUMENTATION_LAYERS`nSOLDERMASK_LAYERS`nSOLDERPASTE_LAYERS`nSILKSCREEN_LAYERS MISC_FAB_LAYERS"
+    # Category words as listed by the 17.4 IPC2581_LayerMappingCfg.txt template.
+    $template = "#      OUTER_COPPER_LAYERS`n#      INNER_COPPER_LAYERS`n#      DOCUMENTATION_LAYERS`n#      SOLDERMASK_LAYERS`n#      SOLDERPASTE_LAYERS`n#      SILKSCREEN_LEGEND_LAYERS`n#      MISCELLANEOUS_FAB_LAYERS`nSS_TOP,        SILKSCREEN_LEGEND_LAYERS"
     $cat = Get-NonCopperCategories $template
-    if ($cat['SOLDERMASK'] -cne 'SOLDERMASK_LAYERS' -or $cat['PASTEMASK'] -cne 'SOLDERPASTE_LAYERS' -or $cat['SILKSCREEN'] -cne 'SILKSCREEN_LAYERS') { throw '非銅層 Mapping 類別讀取測試失敗。' }
+    if ($cat['SOLDERMASK'] -cne 'SOLDERMASK_LAYERS' -or $cat['PASTEMASK'] -cne 'SOLDERPASTE_LAYERS' -or $cat['SILKSCREEN'] -cne 'SILKSCREEN_LEGEND_LAYERS') { throw '非銅層 Mapping 類別讀取測試失敗。' }
     if ((Get-NonCopperCategories 'OUTER_COPPER_LAYERS').Count -ne 0) { throw '非銅層 Mapping 類別不可猜測。' }
     $map = @(ConvertTo-FilmMapping @([pscustomobject]@{Layer='TOP';Film='TOP';Category='outer'},[pscustomobject]@{Layer='PasteMask TOP';Film='PasteMask_TOP';Category='mapped';Token='SOLDERPASTE_LAYERS'}))
     if ($map.Count -ne 3 -or $map[2] -cne 'PasteMask_TOP, SOLDERPASTE_LAYERS') { throw '非銅層 Mapping 寫入測試失敗。' }

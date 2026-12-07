@@ -246,23 +246,25 @@ procedure(ovSaveSource()
 
 ; v49.1: old IPC reference layers in the Final working copy.
 ; Only MANUFACTURING/IPC_* or IPC-* subclasses are touched, and only after the
-; controller writes ipc_clear.go (the user chose to overwrite). Graphics are
-; selected with a graphics-only find filter; a layer must be completely empty
-; before its subclass is removed. The result is saved to a new file.
+; controller writes ipc_clear.go (the user chose to overwrite). A layer must be
+; empty (by database lookup) before its subclass is removed. Saved to a new file.
 procedure(ovIpcNames()
   setof(name axlGetParam("paramLayerGroup:MANUFACTURING")->groupMembers
     rexMatchp("^IPC[_-]" upperCase(name)))
 )
-procedure(ovSelectOnLayer(path buttons)
-  let((ok)
-    axlClearSelSet()
-    ok = car(errset(axlSetFindFilter(?enabled cons("noall" buttons) ?onButtons buttons) t))
-    unless(ok ovStop(strcat("Cannot set find filter for " path)))
-    axlVisibleDesign(nil)
-    axlVisibleLayer(path t)
-    axlUIWUpdate(nil)
-    axlAddSelectAll()
-    axlGetSelSet()
+; v49.2: list objects from the board database instead of UI selection
+; (axlAddSelectAll found nothing inside the batch session). Each attribute is
+; read inside errset, so an attribute missing in one release is skipped.
+procedure(ovLayerObjects(path)
+  let((design out key)
+    design = axlDBGetDesign()
+    out = nil
+    key = upperCase(path)
+    foreach(attr '(shapes rectangles lines text)
+      foreach(obj car(errset(get(design attr) nil))
+        when(stringp(obj->layer) && upperCase(obj->layer) == key
+          out = cons(obj out))))
+    out
   )
 )
 procedure(ovSaveCleanTarget()
@@ -278,7 +280,7 @@ procedure(ovSaveCleanTarget()
   )
 )
 procedure(ovClearOldIpc()
-  let((names port vis objs left path count)
+  let((names port objs left path count)
     names = ovIpcNames()
     when(names
       unless(ovIsBoard("target.brd") ovStop("Clear IPC: expected target.brd"))
@@ -289,16 +291,14 @@ procedure(ovClearOldIpc()
       ovWait("ipc_decision")
       unless(isFile(strcat(ovJob "/ipc_clear.go"))
         ovStop("Final already has IPC layers; overwrite declined"))
-      vis = axlVisibleGet()
       port = outfile(strcat(ovJob "/ipc_cleared.txt"))
+      fprintf(port "# layer\tobjects_deleted\n")
       foreach(name names
         path = strcat("MANUFACTURING/" name)
-        objs = ovSelectOnLayer(path '("shapes" "voids" "lines" "othersegs" "text" "figures"))
+        objs = ovLayerObjects(path)
         count = length(objs)
-        when(objs errset(axlDeleteObject(objs) t))
-        axlClearSelSet()
-        left = ovSelectOnLayer(path '("alltypes"))
-        axlClearSelSet()
+        foreach(obj objs errset(axlDeleteObject(obj) nil))
+        left = ovLayerObjects(path)
         when(left
           close(port)
           ovStop(sprintf(nil "Cannot clear old IPC layer %s (%d objects left)" path length(left))))
@@ -309,8 +309,6 @@ procedure(ovClearOldIpc()
         fprintf(port "%s\t%d\n" path count)
       )
       close(port)
-      axlVisibleSet(vis)
-      axlUIWUpdate(nil)
       when(ovIpcNames() ovStop("Old IPC layers remain after clearing"))
       ovManufacturing("before.txt")
       ovSaveCleanTarget()
