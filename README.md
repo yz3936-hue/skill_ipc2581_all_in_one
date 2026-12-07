@@ -5,17 +5,17 @@ Final 一張、SI 可一次加入多張（DDR／PCIe／NAND），整批自動處
 
 ## 下載最新版
 
-**最新正式版：V49** → [releases/IPC2581_Overlay_v49.zip](releases/IPC2581_Overlay_v49.zip)
+**最新正式版：V49.1** → [releases/IPC2581_Overlay_v49_1.zip](releases/IPC2581_Overlay_v49_1.zip)
 
-V49 新增 SolderMask／PasteMask／Silkscreen 的判定、匯出與核對（見下方版本紀錄）。
-上一版 V48.1：[zip](releases/IPC2581_Overlay_v48_1.zip)／[7z](releases/IPC2581_Overlay_v48_1.7z)
+V49.1：Final 已有 IPC 參考層時詢問是否覆蓋。V49：新增 SolderMask／PasteMask／Silkscreen 的判定、匯出與核對（見下方版本紀錄）。
+上一版 V49：[zip](releases/IPC2581_Overlay_v49.zip)　V48.1：[zip](releases/IPC2581_Overlay_v48_1.zip)／[7z](releases/IPC2581_Overlay_v48_1.7z)
 
 在 GitHub 網頁點上面的連結，再按右上角的「Download raw file」（下載圖示）即可下載。
 解壓後請先看裡面的 `Readme.txt`。
 
 ## 快速使用
 
-1. 解壓到新的資料夾（例如 `C:/skill/IPC2581_Overlay_v49`），不要覆蓋或混放舊版
+1. 解壓到新的資料夾（例如 `C:/skill/IPC2581_Overlay_v49_1`），不要覆蓋或混放舊版
 2. 執行 `Start.cmd`（`app` 資料夾是必要程式，請完整保留）
 3. 選 Allegro 執行版本（17.2／17.4／24.1／25.1），沒自動找到時按「指定程式」選 `allegro.exe`
 4. 上方加入 Final，下方加入 SI（標籤選填），按「開始疊圖」
@@ -44,6 +44,7 @@ V49 新增 SolderMask／PasteMask／Silkscreen 的判定、匯出與核對（見
 
 | 版本 | 重點 |
 |---|---|
+| V49.1 | Final 已有 IPC 參考層時，在視窗內詢問「刪除舊層並重疊」或「停止」（同批次只問一次）；只在工作副本刪除 MANUFACTURING 下 IPC_ 開頭的舊參考層，先刪圖形、確認清空才刪層，明細記錄於 ipc_cleared.txt |
 | V49 | 新增 SolderMask／PasteMask／Silkscreen：依 Film 成員判定底片；免開 SI 時一併寫入 Mapping 匯出（類別取自本機 Mapping 範本）；核對 XML 類別與圖形（例如 PasteMask 被勾成 SolderMask 會提醒）；匯入後確認出現在 IPC 參考層。非銅層問題只提醒，不影響銅層疊圖 |
 | V48.1 | 精簡發行檔案、整理啟動位置（Start.cmd + app）、更新版本標記；疊圖邏輯沿用 V48 |
 | V47–V48 | 依本次輸入判斷是否可走免開 SI；Final 在上、SI 多檔清單在下 |
@@ -56,4 +57,4 @@ V48.1 以前的版本節點整理自程式內的版本註記，舊版壓縮檔�
 ## 環境與狀態
 
 Windows、Allegro PCB Editor 17.2／17.4／24.1／25.1、Windows PowerShell 5.1。
-V49 的非銅層判定規則已用兩組實際 Film 參數離線驗證，**整體尚未在 Windows／Allegro 逐版實測**；第一次請先拿一組板子試跑。
+V49／V49.1 的非銅層判定規則已用兩組實際 Film 參數離線驗證，**整體尚未在 Windows／Allegro 逐版實測**；第一次請先拿一組板子試跑。

@@ -4,7 +4,7 @@ Add-Type -AssemblyName System.Drawing
 [Windows.Forms.Application]::EnableVisualStyles()
 $base = $PSScriptRoot
 $form = New-Object Windows.Forms.Form
-$form.Text = 'IPC-2581 疊圖比對  v49｜正式版'
+$form.Text = 'IPC-2581 疊圖比對  v49.1｜正式版'
 $form.ClientSize = New-Object Drawing.Size(840,753)
 $form.FormBorderStyle = 'FixedDialog'
 $form.MaximizeBox = $false
@@ -376,7 +376,7 @@ function Clear-CompletedWork {
                 }
                 [IO.File]::AppendAllText($report,("Verified output: " + $item.Output + [Environment]::NewLine + "SHA256: " + $item.Hash + [Environment]::NewLine))
                 # Exact generated filenames only; never recursive or extension-wide deletion.
-                foreach ($name in @('source.brd','source_prepared.brd','target.brd','imported.brd','overlay_saved.brd','source.xml','fast_si\source.xml','fast_si\source.cvg','mapping_probe\source.xml')) {
+                foreach ($name in @('source.brd','source_prepared.brd','target.brd','target_clean.brd','imported.brd','overlay_saved.brd','source.xml','fast_si\source.xml','fast_si\source.cvg','mapping_probe\source.xml')) {
                     $path = Join-Path $item.Job $name
                     if ($name -in @('source.xml','fast_si\source.xml','mapping_probe\source.xml') -and
                         ((Test-Path -LiteralPath (Join-Path $item.Job 'mapping_probe\keep_xml') -PathType Leaf) -or
@@ -482,7 +482,7 @@ function Write-EditorDiagnostic([string]$reason,[string]$name='editor_failure.js
             } finally { $apiReader.Dispose() }
         }
         [pscustomobject]@{
-            ToolVersion='49'; PreferVerifiedSi=[bool]$script:siDirectEnabled; CompareWithBaseline=[bool]$script:siCompareEnabled; TimeUtc=[DateTime]::UtcNow.ToString('o'); Reason=$reason
+            ToolVersion='49.1'; PreferVerifiedSi=[bool]$script:siDirectEnabled; CompareWithBaseline=[bool]$script:siCompareEnabled; TimeUtc=[DateTime]::UtcNow.ToString('o'); Reason=$reason
             Stage=(Get-EditorStage); Job=$script:job; Editor=$script:editor; SelectedRelease=$script:runRelease
             ProcessId=$editorPid; Alive=$alive; ExitCode=$code; ExitCodeHex=$hex
             ForcedAfterDelivery=[bool]$script:sessionForcedStop; Markers=$markers; Dumps=$dumpFiles; ApiTail=$apiTail.ToArray()
@@ -559,6 +559,7 @@ function Start-BatchEditor($count,$first=1) {
             'skill ovMark("target_open_started")',
             'skill unless(errset(ovOpen("target.brd") t) ovStop("Cannot identify target.brd"))',
             'skill ovManufacturing("before.txt")',
+            'skill ovClearOldIpc()',
             'skill unless(errset(ovCaptureColors() t) ovStop("Cannot capture Final colors"))',
             'skill ovAnchor()',
             'skill ovMark("target_released")',
@@ -592,7 +593,7 @@ function Start-BatchEditor($count,$first=1) {
     }
     $versionInfo = [Diagnostics.FileVersionInfo]::GetVersionInfo($script:editor)
     [pscustomobject]@{
-        ToolVersion='49'; PreferVerifiedSi=[bool]$script:siDirectEnabled; CompareWithBaseline=[bool]$script:siCompareEnabled; SelectedRelease=$script:runRelease; Editor=$script:editor
+        ToolVersion='49.1'; PreferVerifiedSi=[bool]$script:siDirectEnabled; CompareWithBaseline=[bool]$script:siCompareEnabled; SelectedRelease=$script:runRelease; Editor=$script:editor
         ProductVersion=$versionInfo.ProductVersion; FileVersion=$versionInfo.FileVersion
         CDSROOT=$psi.EnvironmentVariables['CDSROOT']; Arguments=$psi.Arguments
         EditorSessionPolicy='shared_batch'; RecoveryPolicy='one_retry_before_board_open'
@@ -616,6 +617,7 @@ function Wait-Marker($marker,$stageName) {
         if (Test-Path -LiteralPath (JobPath 'problem.ready')) {
             throw ("Allegro 工作副本操作停止：" + (TextFile 'problem.tmp').Trim())
         }
+        if ((Test-Path -LiteralPath (JobPath 'ipc_found')) -and !(Test-Path -LiteralPath (JobPath 'ipc_decision'))) { Resolve-OldIpcDecision }
         if ($script:session.HasExited) {
             if (Test-Path -LiteralPath (JobPath $marker)) { break }
             $detail = Get-EditorStage
@@ -635,6 +637,24 @@ function Wait-Marker($marker,$stageName) {
         [Windows.Forms.Application]::DoEvents()
         Start-Sleep -Milliseconds 150
     }
+}
+# v49.1: the Final already has IPC reference layers. Ask once per batch.
+function Resolve-OldIpcDecision {
+    $names = @((TextFile 'ipc_existing.txt') -split '\r?\n' | Where-Object { $_ -ne '' })
+    if ($null -eq $script:ipcClearApproved) {
+        $list = (@($names | Select-Object -First 8) -join '、')
+        if ($names.Count -gt 8) { $list += (' 等，共 ' + $names.Count + ' 層') }
+        $message = ('Final 已有 {0} 個 IPC 參考層：{1}' -f $names.Count,$list) + [Environment]::NewLine + [Environment]::NewLine +
+            '是否刪除這些舊的 IPC 參考層後重新疊圖？' + [Environment]::NewLine +
+            '只在工作副本上刪除，原始 Final 不會被修改；成品另存新檔。本批次後續 SI 沿用此選擇。'
+        $script:ipcClearApproved = [bool](Ask-Inline 'Final 已有 IPC 參考層' $message '刪除舊層並重疊' '停止')
+    }
+    if ($script:ipcClearApproved) {
+        Signal 'ipc_clear.go'
+        Note ('將在 Final 工作副本刪除 {0} 個舊 IPC 參考層後重新疊圖。' -f $names.Count)
+    }
+    Signal 'ipc_decision'
+    if (!$script:ipcClearApproved) { throw 'Final 原先已有 IPC 參考層，已選擇不覆蓋；請選擇尚未疊圖的 Final BRD。' }
 }
 function Signal($marker) { if ($script:cancelled) { throw '已取消本批次。' }; [IO.File]::WriteAllText((JobPath $marker),'') }
 function Measure-Step([string]$step,[scriptblock]$action) {
@@ -744,6 +764,11 @@ function Overlay($si,$target,$tag) {
     Signal 'source.go'
     Measure-Step 'Editor SI 準備／Final 顏色擷取' { Wait-Marker 'checked' 'SI／Final 準備' }
     if (!(Test-Path -LiteralPath (JobPath 'target.open'))) { throw '未確認 Final 工作副本已開啟。' }
+    if (Test-Path -LiteralPath (JobPath 'target_cleaned')) {
+        if (!(Test-Path -LiteralPath (JobPath 'target_clean.brd') -PathType Leaf)) { throw '未找到清除舊 IPC 參考層後的 Final 工作副本。' }
+        [IO.File]::Copy((JobPath 'target_clean.brd'),(JobPath 'target.brd'),$true)
+        Note '已刪除 Final 工作副本中的舊 IPC 參考層（明細見 ipc_cleared.txt），以清除後的副本繼續匯入。'
+    }
     if ($direct) {
         if (!(Test-Path -LiteralPath (JobPath 'source_skipped')) -or
             (Test-Path -LiteralPath (JobPath 'source.open')) -or
@@ -885,15 +910,16 @@ $run.Add_Click({
         $script:extractCapabilityChecked = $false
         $script:extractCapabilityError = $null
         if ($script:siDirectEnabled) {
-            if ($script:siCompareEnabled) { Note 'v49：先免開檔讀 Film 並匯出，再開 SI 做銅層／鑽孔對照；成品使用原流程 XML。' }
-            else { Note 'v49：新 SI 依本次原生 Film、銅層、工具及 XML 檢查放行，不要求既有存證；額外非銅層保留。' }
-        } else { Note 'v49：未勾選免開 SI，使用原流程。' }
+            if ($script:siCompareEnabled) { Note 'v49.1：先免開檔讀 Film 並匯出，再開 SI 做銅層／鑽孔對照；成品使用原流程 XML。' }
+            else { Note 'v49.1：新 SI 依本次原生 Film、銅層、工具及 XML 檢查放行，不要求既有存證；額外非銅層保留。' }
+        } else { Note 'v49.1：未勾選免開 SI，使用原流程。' }
         Note '匯出固定 IPC2581-A／INCH，沿用 FULL 截圖對應的內容參數；實際 Film 可用性另行檢查。'
         $script:offset = 0
         $script:completedWork = New-Object 'Collections.Generic.List[object]'
         $script:index = 0
         $script:session = $null
         $script:cancelled = $false
+        $script:ipcClearApproved = $null
         $stop.Enabled = $true
         $script:activeInputIdentity=$null
         $requests=@($grid.Rows | ForEach-Object { [pscustomobject]@{Source=[string]$_.Cells[0].Value;Tag=[string]$_.Cells[1].Value;Row=($_.Index+1)} })
