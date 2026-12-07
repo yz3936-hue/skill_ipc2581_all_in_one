@@ -266,13 +266,27 @@ procedure(ovLayerObjects(path)
     out
   )
 )
-; v49.3: graphics on one layer through the find filter (the filter used in
-; Cadence forum subclass clean-up examples). Symbols, pins, vias and nets are
-; never enabled, so components can never be selected for deletion.
+; v49.4: graphics on one layer through the find filter. NEVER enable
+; "invisible": in v49.3 it made select-all board-wide and deleted Final graphics.
+; Symbols, pins, vias and nets are never enabled. Callers additionally keep only
+; objects whose own layer is the target layer (ovOnLayer).
+procedure(ovObjLayer(obj)
+  let((layer)
+    layer = car(errset(obj->layer nil))
+    unless(stringp(layer) layer = car(errset(obj->parent->layer nil)))
+    if(stringp(layer) then upperCase(layer) else nil)
+  )
+)
+procedure(ovOnLayer(objs path)
+  let((key)
+    key = upperCase(path)
+    setof(obj objs ovObjLayer(obj) == key)
+  )
+)
 procedure(ovSelectGraphics(path buttons)
   let((ok found)
     axlClearSelSet()
-    ok = car(errset(axlSetFindFilter(?enabled append(list("noall" "invisible") buttons)
+    ok = car(errset(axlSetFindFilter(?enabled cons("noall" buttons)
       ?onButtons cons("noall" buttons)) t))
     found = nil
     when(ok
@@ -311,7 +325,7 @@ procedure(ovSaveCleanTarget()
   )
 )
 procedure(ovClearOldIpc()
-  let((names port diag vis objs path dbCount selCount)
+  let((names port diag vis objs selected path dbCount selCount rejected)
     names = ovIpcNames()
     when(names
       unless(ovIsBoard("target.brd") ovStop("Clear IPC: expected target.brd"))
@@ -324,27 +338,30 @@ procedure(ovClearOldIpc()
         ovStop("Final already has IPC layers; overwrite declined"))
       vis = axlVisibleGet()
       port = outfile(strcat(ovJob "/ipc_cleared.txt"))
-      fprintf(port "# layer\tdatabase_objects\tselected_graphics\n")
+      fprintf(port "# layer\tdatabase_objects\tselected_graphics\tignored_other_layers\n")
       foreach(name names
         path = strcat("MANUFACTURING/" name)
         objs = ovLayerObjects(path)
         dbCount = length(objs)
         foreach(obj objs errset(axlDeleteObject(obj) nil))
-        objs = ovSelectGraphics(path '("lines" "shapes" "linesegs" "shapesegs" "voidsegs" "figures" "text"))
+        selected = ovSelectGraphics(path '("lines" "shapes" "linesegs" "shapesegs" "voidsegs" "figures" "text"))
+        ; Only objects whose own layer is this IPC layer are ever deleted.
+        objs = ovOnLayer(selected path)
         selCount = length(objs)
+        rejected = length(selected) - selCount
         when(objs errset(axlDeleteObject(objs) nil))
         errset(axlDBRefreshId(nil) nil)
         ; Allegro refuses to delete a subclass that still holds data.
         errset(axlDeleteObject(axlLayerGet(path)) t)
         when(member(name ovIpcNames())
-          fprintf(port "%s\t%d\t%d\tNOT_REMOVED\n" path dbCount selCount)
+          fprintf(port "%s\t%d\t%d\t%d\tNOT_REMOVED\n" path dbCount selCount rejected)
           close(port)
           axlVisibleSet(vis)
           diag = outfile(strcat(ovJob "/ipc_clear_diag.txt"))
           fprintf(diag "layer\t%s\nremaining_object_types\t%L\n" path ovLayerDiag(path))
           close(diag)
           ovStop(strcat("Cannot remove old IPC layer (objects remain, see ipc_clear_diag.txt): " path)))
-        fprintf(port "%s\t%d\t%d\n" path dbCount selCount)
+        fprintf(port "%s\t%d\t%d\t%d\n" path dbCount selCount rejected)
       )
       close(port)
       axlVisibleSet(vis)

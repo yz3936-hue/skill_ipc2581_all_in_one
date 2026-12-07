@@ -4,7 +4,7 @@ Add-Type -AssemblyName System.Drawing
 [Windows.Forms.Application]::EnableVisualStyles()
 $base = $PSScriptRoot
 $form = New-Object Windows.Forms.Form
-$form.Text = 'IPC-2581 疊圖比對  v49.3｜正式版'
+$form.Text = 'IPC-2581 疊圖比對  v49.4｜正式版'
 $form.ClientSize = New-Object Drawing.Size(840,753)
 $form.FormBorderStyle = 'FixedDialog'
 $form.MaximizeBox = $false
@@ -482,7 +482,7 @@ function Write-EditorDiagnostic([string]$reason,[string]$name='editor_failure.js
             } finally { $apiReader.Dispose() }
         }
         [pscustomobject]@{
-            ToolVersion='49.3'; PreferVerifiedSi=[bool]$script:siDirectEnabled; CompareWithBaseline=[bool]$script:siCompareEnabled; TimeUtc=[DateTime]::UtcNow.ToString('o'); Reason=$reason
+            ToolVersion='49.4'; PreferVerifiedSi=[bool]$script:siDirectEnabled; CompareWithBaseline=[bool]$script:siCompareEnabled; TimeUtc=[DateTime]::UtcNow.ToString('o'); Reason=$reason
             Stage=(Get-EditorStage); Job=$script:job; Editor=$script:editor; SelectedRelease=$script:runRelease
             ProcessId=$editorPid; Alive=$alive; ExitCode=$code; ExitCodeHex=$hex
             ForcedAfterDelivery=[bool]$script:sessionForcedStop; Markers=$markers; Dumps=$dumpFiles; ApiTail=$apiTail.ToArray()
@@ -593,7 +593,7 @@ function Start-BatchEditor($count,$first=1) {
     }
     $versionInfo = [Diagnostics.FileVersionInfo]::GetVersionInfo($script:editor)
     [pscustomobject]@{
-        ToolVersion='49.3'; PreferVerifiedSi=[bool]$script:siDirectEnabled; CompareWithBaseline=[bool]$script:siCompareEnabled; SelectedRelease=$script:runRelease; Editor=$script:editor
+        ToolVersion='49.4'; PreferVerifiedSi=[bool]$script:siDirectEnabled; CompareWithBaseline=[bool]$script:siCompareEnabled; SelectedRelease=$script:runRelease; Editor=$script:editor
         ProductVersion=$versionInfo.ProductVersion; FileVersion=$versionInfo.FileVersion
         CDSROOT=$psi.EnvironmentVariables['CDSROOT']; Arguments=$psi.Arguments
         EditorSessionPolicy='shared_batch'; RecoveryPolicy='one_retry_before_board_open'
@@ -910,9 +910,9 @@ $run.Add_Click({
         $script:extractCapabilityChecked = $false
         $script:extractCapabilityError = $null
         if ($script:siDirectEnabled) {
-            if ($script:siCompareEnabled) { Note 'v49.3：先免開檔讀 Film 並匯出，再開 SI 做銅層／鑽孔對照；成品使用原流程 XML。' }
-            else { Note 'v49.3：新 SI 依本次原生 Film、銅層、工具及 XML 檢查放行，不要求既有存證；額外非銅層保留。' }
-        } else { Note 'v49.3：未勾選免開 SI，使用原流程。' }
+            if ($script:siCompareEnabled) { Note 'v49.4：先免開檔讀 Film 並匯出，再開 SI 做銅層／鑽孔對照；成品使用原流程 XML。' }
+            else { Note 'v49.4：新 SI 依本次原生 Film、銅層、工具及 XML 檢查放行，不要求既有存證；額外非銅層保留。' }
+        } else { Note 'v49.4：未勾選免開 SI，使用原流程。' }
         Note '匯出固定 IPC2581-A／INCH，沿用 FULL 截圖對應的內容參數；實際 Film 可用性另行檢查。'
         $script:offset = 0
         $script:completedWork = New-Object 'Collections.Generic.List[object]'
