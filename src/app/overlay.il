@@ -252,9 +252,8 @@ procedure(ovIpcNames()
   setof(name axlGetParam("paramLayerGroup:MANUFACTURING")->groupMembers
     rexMatchp("^IPC[_-]" upperCase(name)))
 )
-; v49.2: list objects from the board database instead of UI selection
-; (axlAddSelectAll found nothing inside the batch session). Each attribute is
-; read inside errset, so an attribute missing in one release is skipped.
+; v49.2: board-level objects from the database. Each attribute is read inside
+; errset, so an attribute missing in one release is skipped.
 procedure(ovLayerObjects(path)
   let((design out key)
     design = axlDBGetDesign()
@@ -265,6 +264,38 @@ procedure(ovLayerObjects(path)
         when(stringp(obj->layer) && upperCase(obj->layer) == key
           out = cons(obj out))))
     out
+  )
+)
+; v49.3: graphics on one layer through the find filter (the filter used in
+; Cadence forum subclass clean-up examples). Symbols, pins, vias and nets are
+; never enabled, so components can never be selected for deletion.
+procedure(ovSelectGraphics(path buttons)
+  let((ok found)
+    axlClearSelSet()
+    ok = car(errset(axlSetFindFilter(?enabled append(list("noall" "invisible") buttons)
+      ?onButtons cons("noall" buttons)) t))
+    found = nil
+    when(ok
+      axlVisibleDesign(nil)
+      axlVisibleLayer(path t)
+      axlUIWUpdate(nil)
+      errset(axlAddSelectAll() t)
+      found = axlGetSelSet()
+      axlClearSelSet())
+    found
+  )
+)
+; Object types still on a layer, for the log when Allegro refuses to remove it.
+procedure(ovLayerDiag(path)
+  let((objs counts text)
+    objs = append(ovLayerObjects(path) ovSelectGraphics(path '("alltypes")))
+    counts = nil
+    foreach(obj objs
+      text = sprintf(nil "%L" obj->objType)
+      if(assoc(text counts)
+        then rplaca(cdr(assoc(text counts)) plus(1 cadr(assoc(text counts))))
+        else counts = cons(list(text 1) counts)))
+    counts
   )
 )
 procedure(ovSaveCleanTarget()
@@ -280,7 +311,7 @@ procedure(ovSaveCleanTarget()
   )
 )
 procedure(ovClearOldIpc()
-  let((names port objs left path count)
+  let((names port diag vis objs path dbCount selCount)
     names = ovIpcNames()
     when(names
       unless(ovIsBoard("target.brd") ovStop("Clear IPC: expected target.brd"))
@@ -291,24 +322,33 @@ procedure(ovClearOldIpc()
       ovWait("ipc_decision")
       unless(isFile(strcat(ovJob "/ipc_clear.go"))
         ovStop("Final already has IPC layers; overwrite declined"))
+      vis = axlVisibleGet()
       port = outfile(strcat(ovJob "/ipc_cleared.txt"))
-      fprintf(port "# layer\tobjects_deleted\n")
+      fprintf(port "# layer\tdatabase_objects\tselected_graphics\n")
       foreach(name names
         path = strcat("MANUFACTURING/" name)
         objs = ovLayerObjects(path)
-        count = length(objs)
+        dbCount = length(objs)
         foreach(obj objs errset(axlDeleteObject(obj) nil))
-        left = ovLayerObjects(path)
-        when(left
-          close(port)
-          ovStop(sprintf(nil "Cannot clear old IPC layer %s (%d objects left)" path length(left))))
+        objs = ovSelectGraphics(path '("lines" "shapes" "linesegs" "shapesegs" "voidsegs" "figures" "text"))
+        selCount = length(objs)
+        when(objs errset(axlDeleteObject(objs) nil))
+        errset(axlDBRefreshId(nil) nil)
+        ; Allegro refuses to delete a subclass that still holds data.
         errset(axlDeleteObject(axlLayerGet(path)) t)
         when(member(name ovIpcNames())
+          fprintf(port "%s\t%d\t%d\tNOT_REMOVED\n" path dbCount selCount)
           close(port)
-          ovStop(strcat("Cannot remove old IPC layer: " path)))
-        fprintf(port "%s\t%d\n" path count)
+          axlVisibleSet(vis)
+          diag = outfile(strcat(ovJob "/ipc_clear_diag.txt"))
+          fprintf(diag "layer\t%s\nremaining_object_types\t%L\n" path ovLayerDiag(path))
+          close(diag)
+          ovStop(strcat("Cannot remove old IPC layer (objects remain, see ipc_clear_diag.txt): " path)))
+        fprintf(port "%s\t%d\t%d\n" path dbCount selCount)
       )
       close(port)
+      axlVisibleSet(vis)
+      axlUIWUpdate(nil)
       when(ovIpcNames() ovStop("Old IPC layers remain after clearing"))
       ovManufacturing("before.txt")
       ovSaveCleanTarget()
