@@ -38,9 +38,9 @@ V49.4：覆蓋時只刪除真正位於舊 IPC 參考層上的圖形。V49.1：Fi
 - [組內功能介紹與使用教學](docs/IPC2581_Overlay_team_intro.pptx)
 - [主管簡報：導入效益說明](docs/IPC2581_Overlay_manager_brief.pptx)
 
-## 介面示意（V48.1，V49 介面相同）
+## 介面示意（V49.4）
 
-![IPC-2581 疊圖比對 V48.1 示意圖](docs/IPC2581_Overlay_v48_1_mockup.png)
+![IPC-2581 疊圖比對 V49.4 示意圖](docs/IPC2581_Overlay_v49_4_mockup.png)
 
 ## 版本紀錄
 
