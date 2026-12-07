@@ -29,6 +29,30 @@ procedure(ovRecordFilm(port detail phase layer name film desired)
     phase layer name film->domains film->ipc2581 film->groupMembers
     film->negative film->rotation film->offset film->mirrored)
 )
+; v49: record every Film (name, domains, IPC category, members) for the
+; SolderMask / PasteMask / Silkscreen check. Read-only; errors never stop ovFilms.
+procedure(ovJoin(items sep)
+  let((out)
+    out = ""
+    foreach(item items
+      out = strcat(out if(out == "" then "" else sep)
+        if(stringp(item) then item else sprintf(nil "%L" item))))
+    out
+  )
+)
+procedure(ovDumpFilms()
+  let((port group)
+    port = outfile("films_all.tsv")
+    when(port
+      fprintf(port "# film\tdomains\tipc2581\tmembers\n")
+      foreach(name axlGetParam("artwork")->groupMembers
+        group = axlGetParam(strcat("artwork:" name))
+        when(group
+          fprintf(port "%s\t%s\t%s\t%s\n" name ovJoin(group->domains ",")
+            ovJoin(group->ipc2581 ",") ovJoin(group->groupMembers "|"))))
+      close(port))
+  )
+)
 ; Runs only in the SI and Final working copies.
 procedure(ovFilms()
   let((copper films report before after detail matches group etches desired valid changed)
@@ -39,6 +63,7 @@ procedure(ovFilms()
     after = outfile("film_after.tsv")
     detail = outfile("film_settings.log")
     unless(before && after && detail ovStop("Cannot record Film settings"))
+    errset(ovDumpFilms() t)
     fprintf(before "# layer\tfilm\tipc_domain\texpected_mapping\tcategory\n")
     fprintf(after "# layer\tfilm\tipc_domain\texpected_mapping\tcategory\n")
     valid = length(copper) >= 2

@@ -25,6 +25,6 @@
     "Compression -z",
     "CrossSectionOnly -y"
   ],
-  "Mapping": "Actual copper Film names via -x; does not promise all non-copper films",
+  "Mapping": "Copper films via -x; v49 adds SolderMask/PasteMask/Silkscreen films identified from members, categories read from the installed template",
   "ModeVerification": "FULL is requested GUI preset; CLI supplies individual content flags. No standalone FULL flag confirmed. Equivalence to manual GUI FULL XML not yet tested."
 }

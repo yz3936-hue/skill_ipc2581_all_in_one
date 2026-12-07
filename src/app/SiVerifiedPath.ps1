@@ -99,9 +99,10 @@ function Get-SiCertificate([string]$sourceHash,[string]$propertyHash,$layers) {
     }
     return $null
 }
-function Invoke-SiMappedExport([string]$directory,$films) {
+function Invoke-SiMappedExport([string]$directory,$films,$extraRows=@()) {
     Assert-MappingExportHelp $directory
-    [IO.File]::WriteAllLines((Join-Path $directory 'layer_mapping.cfg'),[string[]]@(ConvertTo-FilmMapping $films),[Text.Encoding]::ASCII)
+    # v49: optional SolderMask/PasteMask/Silkscreen rows follow the copper rows.
+    [IO.File]::WriteAllLines((Join-Path $directory 'layer_mapping.cfg'),[string[]]@(ConvertTo-FilmMapping (@($films) + @($extraRows))),[Text.Encoding]::ASCII)
     $arguments='..\source.brd -o source ' + $script:siExportOptions + ' -x layer_mapping.cfg'
     if (Test-Path -LiteralPath (JobPath 'props.atr') -PathType Leaf) { $arguments+=' -g ..\props.atr' }
     $r=Invoke-SiDirectProcess $script:exporter $arguments $directory 'mapping_export' 180
@@ -117,7 +118,7 @@ function Invoke-SiMappedExport([string]$directory,$films) {
     return $log
 }
 function Try-DirectSiExport([string]$sourceHash) {
-    $script:directExpectedLayers=$null; $script:directXmlHash=$null; $script:directXmlFeatures=$null
+    $script:directExpectedLayers=$null; $script:directXmlHash=$null; $script:directXmlFeatures=$null; $script:directXmlFacts=$null; $script:nonCopperPlan=$null
     $script:directProcessUnclosed=$false; $script:pendingSiCertificate=$null; $script:siCertificatePath=$null
     $script:siParameterCandidate=$null
     $directory=JobPath 'fast_si'; [void][IO.Directory]::CreateDirectory($directory)
@@ -139,13 +140,16 @@ function Try-DirectSiExport([string]$sourceHash) {
             $films=@($native.CopperFilms);$decision.FilmBuild=$native.Build
             $decision.RecordedFilmOptions=@($films | Select-Object Layer,Film,RecordedPlotOptions)
             Assert-PrmFirstDirectProfile $native.Parameters $films $native.Build
-            $log=Measure-Step 'SI 免開檔 Mapping 匯出' { Invoke-SiMappedExport $directory $films }
+            $extraRows=@(Get-DirectNonCopperRows $native.Parameters)
+            if ($extraRows.Count) { Note ('免開 SI 一併匯出非銅層：' + (($extraRows | ForEach-Object { $_.Film }) -join '、')) }
+            $log=Measure-Step 'SI 免開檔 Mapping 匯出' { Invoke-SiMappedExport $directory $films $extraRows }
             $build=Get-SiExportBuild $log
             if ($build -cne $native.Build) { throw '匯出器與 Film 查詢工具修訂版本不同。' }
             $xml=Join-Path $directory 'source.xml'
             $features=Feature-Names $xml
             Assert-SiDirectCoverage $layers $features $script:lastXmlFacts
             $facts=$script:lastXmlFacts
+            Assert-DirectNonCopperXml $facts $features
             $facts | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $directory 'xml_layer_facts.json') -Encoding UTF8
             $proof=Measure-Step 'SI 免開檔 XML 全文驗證' { Get-SiProof $xml }
             $decision.Proof=$proof
@@ -155,6 +159,7 @@ function Try-DirectSiExport([string]$sourceHash) {
         Assert-SiUnchanged $sourceHash
         if ((Get-SiPropertyHash) -cne $propertyHash) { throw '屬性設定在 SI 預檢期間改變，停止。' }
         if ($failure) {
+            $script:nonCopperPlan=$null
             $decision.Mode='fallback';$decision.Reason=$failure
             if (Test-Path -LiteralPath (Join-Path $directory 'source.xml')) { [IO.File]::WriteAllText((Join-Path $directory 'keep_xml'),$failure,[Text.Encoding]::UTF8) }
             Note ('本張使用原 SI 準備流程：' + $failure);return $false
@@ -168,6 +173,7 @@ function Try-DirectSiExport([string]$sourceHash) {
             if (Test-Path -LiteralPath (JobPath $name)) { throw ('SI 交接檔已存在：' + $name) }
         }
         $script:directXmlHash=$candidateHash
+        $script:directXmlFacts=$facts
         [IO.File]::Move($xml,(JobPath 'source.xml'))
         [IO.File]::Copy((Join-Path $directory 'ipc2581_out.log'),(JobPath 'ipc2581_out.log'))
         $report=@($films | ForEach-Object { 'LAYER' + "`t" + $_.Layer + "`t" + $_.Film }) + @('READY')

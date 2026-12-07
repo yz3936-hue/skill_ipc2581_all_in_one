@@ -38,6 +38,11 @@ function ConvertTo-FilmMapping($rows) {
         $category = switch -CaseSensitive ($row.Category) {
             'outer' { 'OUTER_COPPER_LAYERS' }
             'inner' { 'INNER_COPPER_LAYERS' }
+            # v49: non-copper word read from the installed template by NonCopper.ps1.
+            'mapped' {
+                if ([string]$row.Token -cnotmatch '^[A-Z][A-Z0-9_]*_LAYERS$') { throw '非銅層 Mapping 類別格式不符。' }
+                [string]$row.Token
+            }
             default { throw '不支援的銅層 Mapping 類別。' }
         }
         $lines += ($row.Film + ', ' + $category)

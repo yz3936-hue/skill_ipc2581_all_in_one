@@ -4,7 +4,7 @@ Add-Type -AssemblyName System.Drawing
 [Windows.Forms.Application]::EnableVisualStyles()
 $base = $PSScriptRoot
 $form = New-Object Windows.Forms.Form
-$form.Text = 'IPC-2581 疊圖比對  v48.1｜正式版'
+$form.Text = 'IPC-2581 疊圖比對  v49｜正式版'
 $form.ClientSize = New-Object Drawing.Size(840,753)
 $form.FormBorderStyle = 'FixedDialog'
 $form.MaximizeBox = $false
@@ -482,7 +482,7 @@ function Write-EditorDiagnostic([string]$reason,[string]$name='editor_failure.js
             } finally { $apiReader.Dispose() }
         }
         [pscustomobject]@{
-            ToolVersion='48.1'; PreferVerifiedSi=[bool]$script:siDirectEnabled; CompareWithBaseline=[bool]$script:siCompareEnabled; TimeUtc=[DateTime]::UtcNow.ToString('o'); Reason=$reason
+            ToolVersion='49'; PreferVerifiedSi=[bool]$script:siDirectEnabled; CompareWithBaseline=[bool]$script:siCompareEnabled; TimeUtc=[DateTime]::UtcNow.ToString('o'); Reason=$reason
             Stage=(Get-EditorStage); Job=$script:job; Editor=$script:editor; SelectedRelease=$script:runRelease
             ProcessId=$editorPid; Alive=$alive; ExitCode=$code; ExitCodeHex=$hex
             ForcedAfterDelivery=[bool]$script:sessionForcedStop; Markers=$markers; Dumps=$dumpFiles; ApiTail=$apiTail.ToArray()
@@ -592,7 +592,7 @@ function Start-BatchEditor($count,$first=1) {
     }
     $versionInfo = [Diagnostics.FileVersionInfo]::GetVersionInfo($script:editor)
     [pscustomobject]@{
-        ToolVersion='48.1'; PreferVerifiedSi=[bool]$script:siDirectEnabled; CompareWithBaseline=[bool]$script:siCompareEnabled; SelectedRelease=$script:runRelease; Editor=$script:editor
+        ToolVersion='49'; PreferVerifiedSi=[bool]$script:siDirectEnabled; CompareWithBaseline=[bool]$script:siCompareEnabled; SelectedRelease=$script:runRelease; Editor=$script:editor
         ProductVersion=$versionInfo.ProductVersion; FileVersion=$versionInfo.FileVersion
         CDSROOT=$psi.EnvironmentVariables['CDSROOT']; Arguments=$psi.Arguments
         EditorSessionPolicy='shared_batch'; RecoveryPolicy='one_retry_before_board_open'
@@ -738,6 +738,8 @@ function Overlay($si,$target,$tag) {
         Assert-ReuseIdentity $copiedIdentity $script:activeInputIdentity
     }
     Copy-Item -LiteralPath (Join-Path $base 'ExportProfile.json') -Destination (JobPath 'export_profile.json')
+    Initialize-NonCopperRules
+    $script:nonCopperXmlNames = @()
     $direct = Measure-Step 'SI 直接匯出預檢' { Try-DirectSiExport $sourceHash }
     Signal 'source.go'
     Measure-Step 'Editor SI 準備／Final 顏色擷取' { Wait-Marker 'checked' 'SI／Final 準備' }
@@ -751,6 +753,7 @@ function Overlay($si,$target,$tag) {
     $report = TextFile 'layers.tsv'
     Note $report.Trim()
     if ($report -notmatch '(?m)^READY\s*$') { throw (Get-FilmReportMessage $report) }
+    if (!$direct) { Read-EditorNonCopperPlan }
     if (!$direct) {
         if (!(Test-Path -LiteralPath (JobPath 'source_prepared.brd') -PathType Leaf)) { throw 'SI 修正工作副本未儲存，停止匯出。' }
         Stage 1 '匯出 SI 工作副本為 IPC2581-A'
@@ -790,6 +793,10 @@ function Overlay($si,$target,$tag) {
         $diff = @(Compare-Object @($script:directExpectedLayers | ForEach-Object { $_.Name }) $checkedNames)
         if ($diff.Count) { throw 'Editor 銅層清單與 extracta 獨立清單不符，停止匯入。' }
     }
+    # v49: SolderMask / PasteMask / Silkscreen check; warnings only, never blocks copper.
+    $nonCopperFacts = $script:lastXmlFacts
+    if ($direct) { $nonCopperFacts = $script:directXmlFacts }
+    Invoke-NonCopperXmlCheck $nonCopperFacts $features
     Invoke-SiOptionalComparison $direct $sourceHash $maps $features
     Stage 3 ("已確認 {0} 個銅層。正在匯入 Final 工作副本。" -f $maps.Count)
     Measure-Step '批次匯入及紀錄核對' { Import-FinalBatch }
@@ -804,6 +811,7 @@ function Overlay($si,$target,$tag) {
             }
         }
     }
+    Invoke-NonCopperImportCheck 'reopened.txt'
     $colorCheck = TextFile 'colors_verified.txt'
     if ($colorCheck -notmatch '(?m)^FINAL_COLORS_UNCHANGED\s*$' -or $colorCheck -notmatch '(?m)^IPC_YELLOW_VERIFIED\s*$') { throw '未確認 SI 參考層為黃色或 Final 原始顏色未變，停止交付。' }
     Note '已確認 SI 匯入參考層為黃色，Final 原始層色與色盤保持不變。'
@@ -877,9 +885,9 @@ $run.Add_Click({
         $script:extractCapabilityChecked = $false
         $script:extractCapabilityError = $null
         if ($script:siDirectEnabled) {
-            if ($script:siCompareEnabled) { Note 'v48.1：先免開檔讀 Film 並匯出，再開 SI 做銅層／鑽孔對照；成品使用原流程 XML。' }
-            else { Note 'v48.1：新 SI 依本次原生 Film、銅層、工具及 XML 檢查放行，不要求既有存證；額外非銅層保留。' }
-        } else { Note 'v48.1：未勾選免開 SI，使用原流程。' }
+            if ($script:siCompareEnabled) { Note 'v49：先免開檔讀 Film 並匯出，再開 SI 做銅層／鑽孔對照；成品使用原流程 XML。' }
+            else { Note 'v49：新 SI 依本次原生 Film、銅層、工具及 XML 檢查放行，不要求既有存證；額外非銅層保留。' }
+        } else { Note 'v49：未勾選免開 SI，使用原流程。' }
         Note '匯出固定 IPC2581-A／INCH，沿用 FULL 截圖對應的內容參數；實際 Film 可用性另行檢查。'
         $script:offset = 0
         $script:completedWork = New-Object 'Collections.Generic.List[object]'
@@ -1056,6 +1064,7 @@ function Ask-Inline([string]$title,[string]$message,[string]$accept,[string]$dec
 . (Join-Path $base 'SiParameters.ps1')
 . (Join-Path $base 'SiParameterTests.ps1')
 . (Join-Path $base 'BoardVersion.ps1')
+. (Join-Path $base 'NonCopper.ps1')
 Refresh-State
 Show-Installation
 [void]$form.ShowDialog()
