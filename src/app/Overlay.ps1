@@ -4,7 +4,7 @@ Add-Type -AssemblyName System.Drawing
 [Windows.Forms.Application]::EnableVisualStyles()
 $base = $PSScriptRoot
 $form = New-Object Windows.Forms.Form
-$form.Text = 'IPC-2581 疊圖比對  v49.4｜正式版'
+$form.Text = 'IPC-2581 疊圖比對  v49.5｜正式版'
 $form.ClientSize = New-Object Drawing.Size(840,753)
 $form.FormBorderStyle = 'FixedDialog'
 $form.MaximizeBox = $false
@@ -482,7 +482,7 @@ function Write-EditorDiagnostic([string]$reason,[string]$name='editor_failure.js
             } finally { $apiReader.Dispose() }
         }
         [pscustomobject]@{
-            ToolVersion='49.4'; PreferVerifiedSi=[bool]$script:siDirectEnabled; CompareWithBaseline=[bool]$script:siCompareEnabled; TimeUtc=[DateTime]::UtcNow.ToString('o'); Reason=$reason
+            ToolVersion='49.5'; PreferVerifiedSi=[bool]$script:siDirectEnabled; CompareWithBaseline=[bool]$script:siCompareEnabled; TimeUtc=[DateTime]::UtcNow.ToString('o'); Reason=$reason
             Stage=(Get-EditorStage); Job=$script:job; Editor=$script:editor; SelectedRelease=$script:runRelease
             ProcessId=$editorPid; Alive=$alive; ExitCode=$code; ExitCodeHex=$hex
             ForcedAfterDelivery=[bool]$script:sessionForcedStop; Markers=$markers; Dumps=$dumpFiles; ApiTail=$apiTail.ToArray()
@@ -547,7 +547,10 @@ function Start-BatchEditor($count,$first=1) {
     $lines = New-Object 'Collections.Generic.List[string]'
     $lines.Add("version $script:runRelease")
     $lines.Add('setwindow pcb')
-    $lines.Add('skill load("overlay.il")')
+    # v49.5: full path from the Editor's working folder. A bare name is looked up
+    # through the SKILL path, which on some PCs does not include the current folder.
+    $lines.Add('skill load(strcat(getWorkingDir() "/overlay.il"))')
+    $lines.Add('skill unless(isCallable(quote(ovMark)) let((p) p=outfile(strcat(getWorkingDir() "/overlay_load_failed.txt")) when(p fprintf(p "%L\n" getSkillPath()) close(p))))')
     $lines.Add('skill ovRoot=getWorkingDir()')
     for ($i=$first; $i -le $count; $i++) {
         $sub = 'SI_{0:D3}' -f $i
@@ -593,7 +596,7 @@ function Start-BatchEditor($count,$first=1) {
     }
     $versionInfo = [Diagnostics.FileVersionInfo]::GetVersionInfo($script:editor)
     [pscustomobject]@{
-        ToolVersion='49.4'; PreferVerifiedSi=[bool]$script:siDirectEnabled; CompareWithBaseline=[bool]$script:siCompareEnabled; SelectedRelease=$script:runRelease; Editor=$script:editor
+        ToolVersion='49.5'; PreferVerifiedSi=[bool]$script:siDirectEnabled; CompareWithBaseline=[bool]$script:siCompareEnabled; SelectedRelease=$script:runRelease; Editor=$script:editor
         ProductVersion=$versionInfo.ProductVersion; FileVersion=$versionInfo.FileVersion
         CDSROOT=$psi.EnvironmentVariables['CDSROOT']; Arguments=$psi.Arguments
         EditorSessionPolicy='shared_batch'; RecoveryPolicy='one_retry_before_board_open'
@@ -624,6 +627,9 @@ function Wait-Marker($marker,$stageName) {
             Write-EditorDiagnostic ("等待 $marker 時 Editor 結束")
             $exitDetail = "ExitCode=$($script:session.ExitCode); job=$script:job; marker=$marker"
             [IO.File]::AppendAllText((Join-Path $script:batch 'editor_exit.log'),($exitDetail + [Environment]::NewLine))
+            if (Test-Path -LiteralPath (Join-Path $script:batch 'overlay_load_failed.txt')) {
+                throw "Allegro 無法載入工具的 overlay.il（批次資料夾：$script:batch）。可能是此電腦的 Allegro 啟動設定影響；$exitDetail；請提供整個批次資料夾以便排查。"
+            }
             throw "Allegro 已結束：$detail。$exitDetail；請提供整個批次資料夾以便排查。"
         }
         if ($clock.Elapsed.TotalSeconds -ge $next) {
@@ -910,9 +916,9 @@ $run.Add_Click({
         $script:extractCapabilityChecked = $false
         $script:extractCapabilityError = $null
         if ($script:siDirectEnabled) {
-            if ($script:siCompareEnabled) { Note 'v49.4：先免開檔讀 Film 並匯出，再開 SI 做銅層／鑽孔對照；成品使用原流程 XML。' }
-            else { Note 'v49.4：新 SI 依本次原生 Film、銅層、工具及 XML 檢查放行，不要求既有存證；額外非銅層保留。' }
-        } else { Note 'v49.4：未勾選免開 SI，使用原流程。' }
+            if ($script:siCompareEnabled) { Note 'v49.5：先免開檔讀 Film 並匯出，再開 SI 做銅層／鑽孔對照；成品使用原流程 XML。' }
+            else { Note 'v49.5：新 SI 依本次原生 Film、銅層、工具及 XML 檢查放行，不要求既有存證；額外非銅層保留。' }
+        } else { Note 'v49.5：未勾選免開 SI，使用原流程。' }
         Note '匯出固定 IPC2581-A／INCH，沿用 FULL 截圖對應的內容參數；實際 Film 可用性另行檢查。'
         $script:offset = 0
         $script:completedWork = New-Object 'Collections.Generic.List[object]'
