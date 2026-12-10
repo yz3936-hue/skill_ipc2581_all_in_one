@@ -5,19 +5,19 @@ Final 一張、SI 可一次加入多張（DDR／PCIe／NAND），整批自動處
 
 ## 下載最新版
 
-**最新正式版：V49.5** → [releases/IPC2581_Overlay_v49_5.zip](releases/IPC2581_Overlay_v49_5.zip)
+**最新正式版：V49.6** → [releases/IPC2581_Overlay_v49_6.zip](releases/IPC2581_Overlay_v49_6.zip)
 
 > ⚠️ **V49.3 已撤回**：覆蓋舊 IPC 參考層時會誤刪 Final 本身的圖形。用 V49.3「刪除舊層並重疊」產出的成品請勿使用，請刪除後用 V49.4 重跑（原始 Final 檔未受影響）。
 
-V49.5：修正部分電腦一開 Allegro 就關閉。V49.4：覆蓋時只刪除真正位於舊 IPC 參考層上的圖形。V49.1：Final 已有 IPC 參考層時詢問是否覆蓋。V49：新增 SolderMask／PasteMask／Silkscreen 的判定、匯出與核對（見下方版本紀錄）。
-舊版 V49.4：[zip](releases/IPC2581_Overlay_v49_4.zip)　V49.2：[zip](releases/IPC2581_Overlay_v49_2.zip)　V49.1：[zip](releases/IPC2581_Overlay_v49_1.zip)　V49：[zip](releases/IPC2581_Overlay_v49.zip)　V48.1：[zip](releases/IPC2581_Overlay_v48_1.zip)／[7z](releases/IPC2581_Overlay_v48_1.7z)
+V49.6：原流程也用 Mapping 檔匯出非銅層；免開 SI 接受未勾選 Vector based pad behavior。V49.5：修正部分電腦一開 Allegro 就關閉。V49.4：覆蓋時只刪除真正位於舊 IPC 參考層上的圖形。V49.1：Final 已有 IPC 參考層時詢問是否覆蓋。V49：新增 SolderMask／PasteMask／Silkscreen 的判定、匯出與核對（見下方版本紀錄）。
+舊版 V49.5：[zip](releases/IPC2581_Overlay_v49_5.zip)　V49.4：[zip](releases/IPC2581_Overlay_v49_4.zip)　V49.2：[zip](releases/IPC2581_Overlay_v49_2.zip)　V49.1：[zip](releases/IPC2581_Overlay_v49_1.zip)　V49：[zip](releases/IPC2581_Overlay_v49.zip)　V48.1：[zip](releases/IPC2581_Overlay_v48_1.zip)／[7z](releases/IPC2581_Overlay_v48_1.7z)
 
 在 GitHub 網頁點上面的連結，再按右上角的「Download raw file」（下載圖示）即可下載。
 解壓後請先看裡面的 `Readme.txt`。
 
 ## 快速使用
 
-1. 解壓到新的資料夾（例如 `C:/skill/IPC2581_Overlay_v49_5`），不要覆蓋或混放舊版
+1. 解壓到新的資料夾（例如 `C:/skill/IPC2581_Overlay_v49_6`），不要覆蓋或混放舊版
 2. 執行 `Start.cmd`（`app` 資料夾是必要程式，請完整保留）
 3. 選 Allegro 執行版本（17.2／17.4／24.1／25.1），沒自動找到時按「指定程式」選 `allegro.exe`
 4. 上方加入 Final，下方加入 SI（標籤選填），按「開始疊圖」
@@ -46,6 +46,7 @@ V49.5：修正部分電腦一開 Allegro 就關閉。V49.4：覆蓋時只刪除�
 
 | 版本 | 重點 |
 |---|---|
+| V49.6 | 實測發現 SI 的 Film 全部未設 IPC 類別時，原流程匯不出非銅層（0／6）。原流程（17.4／24.1／25.1）改以 Mapping 檔匯出：銅層取自 Editor 修正後記錄，非銅層類別取自本機範本；無法使用時維持依 SI 設定匯出並提醒，17.2 不變。免開 SI 接受「Vector based pad behavior」勾或不勾（此選項影響 Gerber pad 畫法），其他設定檢查不變 |
 | V49.5 | 修正部分電腦一開 Allegro 就關閉：同事電腦的 Allegro 不會在目前資料夾找 SKILL 檔，`load("overlay.il")` 失敗後腳本一路執行到 exit。改以 Editor 工作資料夾組出完整路徑載入，其他輸出檔也改用完整路徑；仍載入失敗時記錄 overlay_load_failed.txt 並明確提示 |
 | V49.4 | 修正 V49.3：圖形選取不再使用 invisible 選項，且只刪除「本身圖層就是該 IPC 參考層」的物件（線段以所屬線判斷），其他圖層一律不動；ipc_cleared.txt 增加 ignored_other_layers 欄 |
 | V49.3（已撤回） | 加入 invisible 選項造成全板選取，誤刪 Final 本身圖形；請勿使用此版成品 |

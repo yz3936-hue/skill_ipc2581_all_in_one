@@ -89,10 +89,11 @@ function Get-NonCopperCategories([string]$text) {
 # Same conservative Film block scope as the copper Films of the no-SI-open path.
 function Get-NonCopperBlockIssue($film) {
     if ($film.Negative -cne 'false') { return ($film.Name + ' 為負片') }
-    $required = [ordered]@{mirror_code='0';rotate_code='0';block_negative='false';draw_pad='false';aper_rot='false';vector_based='1';draw_holes='0'}
+    $required = [ordered]@{mirror_code='0';rotate_code='0';block_negative='false';draw_pad='false';aper_rot='false';draw_holes='0'}
     foreach ($field in $required.Keys) {
         if ($film.Block.$field -cne $required[$field]) { return ($film.Name + ' / ' + $field + '=' + $film.Block.$field) }
     }
+    if ($film.Block.vector_based -cnotin @('0','1')) { return ($film.Name + ' / vector_based=' + $film.Block.vector_based) }
     if ($film.Block.offset -notmatch '^\s*[+-]?0(?:\.0+)?\s*,\s*[+-]?0(?:\.0+)?\s*$') { return ($film.Name + ' / offset=' + $film.Block.offset) }
     if ($film.IpcLayerName -ne '') { return ($film.Name + ' 已有 IPC 分類文字') }
     return $null
@@ -174,6 +175,39 @@ function Assert-DirectNonCopperXml($facts,$features) {
     if (!$script:nonCopperPlan -or !@($script:nonCopperPlan.Selected).Count) { return }
     $bad = @(Test-NonCopperXml $script:nonCopperPlan.Selected $facts $features | Where-Object { $_.Status -in @('MISMATCH','MISSING','AMBIGUOUS','UNKNOWN') })
     if ($bad.Count) { throw ('免開 SI 非銅層 XML 核對未通過：' + (($bad | ForEach-Object { $_.Label + ' ' + $_.Detail }) -join '；')) }
+}
+# v49.6: original flow (17.4／24.1／25.1) also exports through a Mapping file, so the
+# non-copper categories no longer depend on the SI's own IPC2581 Layer Mapping ticks.
+# Copper rows come from the Editor's corrected Film snapshot (film_after.tsv). Any problem
+# keeps the earlier behaviour: export by the SI Film settings, check and warn only.
+function Get-EditorMappingArgument {
+    if (!$script:nonCopperEnabled -or !$script:nonCopperPlan -or !@($script:nonCopperPlan.Selected).Count) { return '' }
+    if ($script:runRelease -eq '17.2') {
+        Note '非銅層：17.2 尚未確認 Mapping 介面，依 SI 原本的 Film 設定匯出，只檢查提醒。'
+        return ''
+    }
+    try {
+        Assert-MappingExportHelp $script:job
+        $copper = @(ConvertFrom-FilmSnapshot (TextFile 'film_after.tsv'))
+        $layerLines = @((TextFile 'layers.tsv') -split '\r?\n' | Where-Object { $_ -cmatch '^LAYER\t' })
+        if ($copper.Count -ne $layerLines.Count) { throw '銅層 Film 記錄與 layers.tsv 張數不一致。' }
+        foreach ($row in $copper) { if (!$row.Domain -or !$row.Mapping) { throw ('銅層 Film 尚未完成修正：' + $row.Film) } }
+        $template = Join-Path $script:batch 'installed_LayerMappingCfg.txt'
+        $categories = Get-NonCopperCategories ([IO.File]::ReadAllText($template,[Text.Encoding]::Default))
+        $extra = @()
+        foreach ($sel in @($script:nonCopperPlan.Selected)) {
+            if (!$categories.ContainsKey($sel.Type)) { throw ('安裝範本未確認 ' + $script:nonCopperTypes[$sel.Type].Label + ' 的 Mapping 類別') }
+            $extra += [pscustomobject]@{ Layer=$sel.Label; Film=$sel.Film; Category='mapped'; Token=$categories[$sel.Type] }
+        }
+        [IO.File]::WriteAllLines((JobPath 'layer_mapping.cfg'),[string[]]@(ConvertTo-FilmMapping (@($copper) + @($extra))),[Text.Encoding]::ASCII)
+        $script:nonCopperPlan.Mapped = $true
+        $script:nonCopperPlan.Source = '原流程 Mapping 檔'
+        Note ('原流程改以 Mapping 檔匯出：銅層 {0} 張、非銅層 {1} 張（{2}）。' -f $copper.Count,$extra.Count,(($extra | ForEach-Object { $_.Film }) -join '、'))
+        return ' -x layer_mapping.cfg'
+    } catch {
+        Note ('非銅層：原流程無法使用 Mapping 檔，改依 SI 原本的 Film 設定匯出，只檢查提醒：' + $_.Exception.Message)
+        return ''
+    }
 }
 # Main flow, after the copper checks. Never throws.
 function Invoke-NonCopperXmlCheck($facts,$features) {

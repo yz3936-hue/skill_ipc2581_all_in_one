@@ -153,6 +153,10 @@ function Test-SiParameterRules {
             if (!$rejected) { throw 'Film 參數缺漏／重複／非 scalar 未被拒絕。' }
         }
     }
+    # v49.6: an unticked "Vector based pad behavior" is accepted.
+    $copy=$doc.CloneNode($true)
+    $copy.SelectSingleNode("//artwork_film[art_film_type/film_name='TOP']/art_film_block_type/vector_based").InnerText='0'
+    try { $p=ConvertFrom-SiParameters $copy;$null=@(Get-PrmCopperFilms $p $layers) } catch { throw ('vector_based=0 未被接受：' + $_.Exception.Message) }
     foreach ($field in @('block_negative','draw_pad','aper_rot','vector_based','draw_holes')) {
         $copy=$doc.CloneNode($true)
         $copy.SelectSingleNode("//artwork_film[art_film_type/film_name='TOP']/art_film_block_type/"+$field).InnerText='unsupported'

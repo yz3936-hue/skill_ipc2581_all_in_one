@@ -1,4 +1,4 @@
-﻿IPC-2581 疊圖比對 V49.5｜正式版
+﻿IPC-2581 疊圖比對 V49.6｜正式版
 
 使用方式
 1. 解壓縮到新的資料夾，不要覆蓋或混放舊版檔案。
@@ -25,7 +25,7 @@ V49 新增：SolderMask／PasteMask／Silkscreen 檢查與匯出
 - 免開 SI（17.4／24.1／25.1）：判定出的非銅層一併寫入 Mapping 檔匯出，類別名稱取自所選
   Allegro 安裝的 Mapping 範本，不自行猜測。PasteMask 一律匯出為 SolderPaste 類別、
   Silkscreen 一律匯出為 Silkscreen 類別。無法確認類別或 Film 設定不在範圍內時，改走原流程。
-- 原流程（含 17.2）：依 SI 原本的 Film 設定匯出，不修改非銅層設定；只檢查並提醒。
+- 原流程：17.4／24.1／25.1 同樣以 Mapping 檔匯出（V49.6 起）；17.2 依 SI 原本的 Film 設定匯出，只檢查並提醒。
 - 每張 SI 核對 XML：每張非銅層 Film 要有對應層、類別正確、有圖形；
   例如 PasteMask 被勾成 SolderMask、Silkscreen 被勾成 Misc Fab，會在訊息區提醒到 SI 修正。
 - 匯入後確認非銅層也出現在 IPC 參考層（黃色）。
@@ -42,6 +42,7 @@ Film 缺漏／多張候選會列出相關銅層與名稱，不自動新增缺少
 紅色差異顯示仍暫緩。
 
 版本說明
+V49.6：原流程（17.4／24.1／25.1）也改用 Mapping 檔匯出，SI 的 Film 沒設 IPC 類別或勾錯，SolderMask／PasteMask／Silkscreen 仍以正確類別匯出；17.2 維持依 SI 原設定只檢查提醒。免開 SI 接受未勾選「Vector based pad behavior」的 Film。
 V49.5 修正部分電腦一開 Allegro 就關閉：改以完整路徑載入 overlay.il（原本只寫檔名，部分電腦的 Allegro 不會在目前資料夾找檔案）；仍無法載入時會明確提示。
 V49.4 修正 V49.3 的嚴重錯誤：V49.3 清除舊 IPC 參考層時會誤刪 Final 本身的圖形（V49.3 的成品請勿使用）。V49.4 只刪除「本身圖層就是該 IPC 參考層」的物件，其他圖層的物件一律不動；ipc_cleared.txt 另記錄被排除的數量。
 V49.3（已撤回）覆蓋時改為資料庫與圖層選取兩種方式一起找出舊 IPC 參考層的圖形（只選線、shape、文字等圖形，不選零件），刪除後由 Allegro 確認該層已空才刪層；刪不掉時在 ipc_clear_diag.txt 記錄剩下的物件類型。

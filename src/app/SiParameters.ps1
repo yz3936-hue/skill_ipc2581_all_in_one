@@ -85,10 +85,13 @@ function Get-PrmCopperFilms($parameters,$layers) {
         }
         # Keep the established positive, untransformed scope and unrelated checks.
         if ($layer.Polarity -cne 'POSITIVE' -or $film.Negative -cne 'false') { throw ('免開 SI 目前只支援正片銅層／Film：' + $film.Name) }
-        $required=[ordered]@{mirror_code='0';rotate_code='0';block_negative='false';draw_pad='false';aper_rot='false';vector_based='1';draw_holes='0'}
+        $required=[ordered]@{mirror_code='0';rotate_code='0';block_negative='false';draw_pad='false';aper_rot='false';draw_holes='0'}
         foreach ($field in $required.Keys) {
             if ($film.Block.$field -cne $required[$field]) { throw ('Film 設定尚未納入本版免開 SI：' + $film.Name + ' / ' + $field + '=' + $film.Block.$field) }
         }
+        # v49.6: "Vector based pad behavior" (vector_based) changes how Gerber artwork draws
+        # pads; both ticked (1) and unticked (0) are accepted. Copper XML checks still apply.
+        if ($film.Block.vector_based -cnotin @('0','1')) { throw ('Film 設定尚未納入本版免開 SI：' + $film.Name + ' / vector_based=' + $film.Block.vector_based) }
         if ($film.Block.offset -notmatch '^\s*[+-]?0(?:\.0+)?\s*,\s*[+-]?0(?:\.0+)?\s*$') { throw ('Film 座標偏移尚未納入本版免開 SI：' + $film.Name + ' / offset=' + $film.Block.offset) }
         if ($film.IpcLayerName -ne '') { throw ('Film 已有 IPC 分類文字，先由原流程確認：' + $film.Name) }
         # Record raw values only. Do not infer GUI checkbox semantics, alter source
