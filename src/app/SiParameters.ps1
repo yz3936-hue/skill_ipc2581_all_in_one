@@ -56,6 +56,23 @@ function ConvertFrom-SiParameters($doc) {
     if (!$films.Count) { throw '參數檔沒有 artwork_film，不能判定 Film 完整性。' }
     return [pscustomobject]@{ParameterVersion=$version;Films=$films}
 }
+# v49.7: Film plotting options. The original flow rebuilds Films with every option copied
+# unchanged (ovRepair), so both flows always export with identical option values; checking
+# them here only blocked the faster path. Options that only shape Gerber plotting are accepted
+# with any known value. Plot mode stays Positive only (negative planes change layer polarity
+# in IPC-2581 and stay on the original flow). Unknown values still fall back.
+function Get-FilmOptionIssue($film) {
+    if ($film.Negative -cne 'false' -or $film.Block.block_negative -cne 'false') { return ('Plot mode 為 Negative（負片）') }
+    $allowed = [ordered]@{
+        mirror_code=@('0','1'); rotate_code=@('0','90','180','270')
+        draw_pad=@('false','true'); aper_rot=@('false','true'); vector_based=@('0','1'); draw_holes=@('0','1')
+    }
+    foreach ($field in $allowed.Keys) {
+        if ([string]$film.Block.$field -cnotin $allowed[$field]) { return ($field + '=' + $film.Block.$field) }
+    }
+    if ([string]$film.Block.offset -notmatch '^\s*[+-]?\d+(?:\.\d+)?\s*,\s*[+-]?\d+(?:\.\d+)?\s*$') { return ('offset=' + $film.Block.offset) }
+    return $null
+}
 function Assert-PrmFilmList($parameters,[string]$text) {
     $list=@($text.TrimStart([char]0xFEFF) -split '\r?\n' | Where-Object { $_ -ne '' })
     $expected=@($parameters.Films | ForEach-Object { $_.Name })
@@ -85,14 +102,8 @@ function Get-PrmCopperFilms($parameters,$layers) {
         }
         # Keep the established positive, untransformed scope and unrelated checks.
         if ($layer.Polarity -cne 'POSITIVE' -or $film.Negative -cne 'false') { throw ('免開 SI 目前只支援正片銅層／Film：' + $film.Name) }
-        $required=[ordered]@{mirror_code='0';rotate_code='0';block_negative='false';draw_pad='false';aper_rot='false';draw_holes='0'}
-        foreach ($field in $required.Keys) {
-            if ($film.Block.$field -cne $required[$field]) { throw ('Film 設定尚未納入本版免開 SI：' + $film.Name + ' / ' + $field + '=' + $film.Block.$field) }
-        }
-        # v49.6: "Vector based pad behavior" (vector_based) changes how Gerber artwork draws
-        # pads; both ticked (1) and unticked (0) are accepted. Copper XML checks still apply.
-        if ($film.Block.vector_based -cnotin @('0','1')) { throw ('Film 設定尚未納入本版免開 SI：' + $film.Name + ' / vector_based=' + $film.Block.vector_based) }
-        if ($film.Block.offset -notmatch '^\s*[+-]?0(?:\.0+)?\s*,\s*[+-]?0(?:\.0+)?\s*$') { throw ('Film 座標偏移尚未納入本版免開 SI：' + $film.Name + ' / offset=' + $film.Block.offset) }
+        $issue=Get-FilmOptionIssue $film
+        if ($issue) { throw ('Film 設定尚未納入本版免開 SI：' + $film.Name + ' / ' + $issue) }
         if ($film.IpcLayerName -ne '') { throw ('Film 已有 IPC 分類文字，先由原流程確認：' + $film.Name) }
         # Record raw values only. Do not infer GUI checkbox semantics, alter source
         # settings or use these three fields to require an Editor reference run.

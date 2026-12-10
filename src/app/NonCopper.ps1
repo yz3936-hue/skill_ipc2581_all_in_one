@@ -88,13 +88,8 @@ function Get-NonCopperCategories([string]$text) {
 }
 # Same conservative Film block scope as the copper Films of the no-SI-open path.
 function Get-NonCopperBlockIssue($film) {
-    if ($film.Negative -cne 'false') { return ($film.Name + ' 為負片') }
-    $required = [ordered]@{mirror_code='0';rotate_code='0';block_negative='false';draw_pad='false';aper_rot='false';draw_holes='0'}
-    foreach ($field in $required.Keys) {
-        if ($film.Block.$field -cne $required[$field]) { return ($film.Name + ' / ' + $field + '=' + $film.Block.$field) }
-    }
-    if ($film.Block.vector_based -cnotin @('0','1')) { return ($film.Name + ' / vector_based=' + $film.Block.vector_based) }
-    if ($film.Block.offset -notmatch '^\s*[+-]?0(?:\.0+)?\s*,\s*[+-]?0(?:\.0+)?\s*$') { return ($film.Name + ' / offset=' + $film.Block.offset) }
+    $issue = Get-FilmOptionIssue $film
+    if ($issue) { return ($film.Name + ' / ' + $issue) }
     if ($film.IpcLayerName -ne '') { return ($film.Name + ' 已有 IPC 分類文字') }
     return $null
 }

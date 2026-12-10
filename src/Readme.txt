@@ -1,4 +1,4 @@
-﻿IPC-2581 疊圖比對 V49.6｜正式版
+﻿IPC-2581 疊圖比對 V49.7｜正式版
 
 使用方式
 1. 解壓縮到新的資料夾，不要覆蓋或混放舊版檔案。
@@ -42,6 +42,7 @@ Film 缺漏／多張候選會列出相關銅層與名稱，不自動新增缺少
 紅色差異顯示仍暫緩。
 
 版本說明
+V49.7：免開 SI 放寬 Film 出圖選項（Film mirrored、Rotation、Offset、Draw missing pad apertures、Use aperture rotation、Draw holes only、Vector based pad behavior）；原流程本來就以相同選項匯出，放寬只讓更多 SI 走較快的免開 SI。Plot mode 負片仍走原流程。
 V49.6：原流程（17.4／24.1／25.1）也改用 Mapping 檔匯出，SI 的 Film 沒設 IPC 類別或勾錯，SolderMask／PasteMask／Silkscreen 仍以正確類別匯出；17.2 維持依 SI 原設定只檢查提醒。免開 SI 接受未勾選「Vector based pad behavior」的 Film。
 V49.5 修正部分電腦一開 Allegro 就關閉：改以完整路徑載入 overlay.il（原本只寫檔名，部分電腦的 Allegro 不會在目前資料夾找檔案）；仍無法載入時會明確提示。
 V49.4 修正 V49.3 的嚴重錯誤：V49.3 清除舊 IPC 參考層時會誤刪 Final 本身的圖形（V49.3 的成品請勿使用）。V49.4 只刪除「本身圖層就是該 IPC 參考層」的物件，其他圖層的物件一律不動；ipc_cleared.txt 另記錄被排除的數量。

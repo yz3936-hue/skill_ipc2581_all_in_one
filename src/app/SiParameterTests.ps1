@@ -22,9 +22,7 @@ function Test-SiParameterRules {
         {param($d) $n=$d.SelectSingleNode("//artwork_film[art_film_type/film_name='TOP']/art_class_type[class='ETCH']");$copy=$n.CloneNode($true);$copy.SelectSingleNode('subclass').InnerText='L2';[void]$n.ParentNode.AppendChild($copy)},
         {param($d) $n=$d.SelectSingleNode("//artwork_film[art_film_type/film_name='TOP']/art_class_type[class='PIN' and subclass='TOP']");$copy=$n.CloneNode($true);$copy.SelectSingleNode('subclass').InnerText='L2';[void]$n.ParentNode.AppendChild($copy)},
         {param($d) $d.SelectSingleNode("//artwork_film[art_film_type/film_name='TOP']/art_film_type/film_negative").InnerText='true'},
-        {param($d) $d.SelectSingleNode("//artwork_film[art_film_type/film_name='TOP']/art_film_block_type/mirror_code").InnerText='1'},
-        {param($d) $d.SelectSingleNode("//artwork_film[art_film_type/film_name='TOP']/art_film_block_type/rotate_code").InnerText='90'},
-        {param($d) $d.SelectSingleNode("//artwork_film[art_film_type/film_name='TOP']/art_film_block_type/offset").InnerText='1.00,0.00'},
+        {param($d) $d.SelectSingleNode("//artwork_film[art_film_type/film_name='TOP']/art_film_block_type/block_negative").InnerText='true'},
         {param($d) $d.SelectSingleNode("//artwork_film[art_film_type/film_name='TOP']/art_film_type/ipc2581_layer_name").InnerText='DOCUMENTATION'},
         {param($d) $d.SelectSingleNode("//artwork_film[art_film_type/film_name='TOP']/art_film_type/film_name").InnerText='TOP, BAD'}
     )
@@ -153,11 +151,13 @@ function Test-SiParameterRules {
             if (!$rejected) { throw 'Film 參數缺漏／重複／非 scalar 未被拒絕。' }
         }
     }
-    # v49.6: an unticked "Vector based pad behavior" is accepted.
+    # v49.7: Gerber-only plotting options are accepted with any known value (both flows export
+    # with identical Film options).
     $copy=$doc.CloneNode($true)
-    $copy.SelectSingleNode("//artwork_film[art_film_type/film_name='TOP']/art_film_block_type/vector_based").InnerText='0'
-    try { $p=ConvertFrom-SiParameters $copy;$null=@(Get-PrmCopperFilms $p $layers) } catch { throw ('vector_based=0 未被接受：' + $_.Exception.Message) }
-    foreach ($field in @('block_negative','draw_pad','aper_rot','vector_based','draw_holes')) {
+    $set=@{vector_based='0';mirror_code='1';rotate_code='90';offset='1.00,-2.50';draw_pad='true';aper_rot='true';draw_holes='1'}
+    foreach ($field in $set.Keys) { $copy.SelectSingleNode("//artwork_film[art_film_type/film_name='TOP']/art_film_block_type/"+$field).InnerText=$set[$field] }
+    try { $p=ConvertFrom-SiParameters $copy;$null=@(Get-PrmCopperFilms $p $layers) } catch { throw ('Gerber 出圖選項未被接受：' + $_.Exception.Message) }
+    foreach ($field in @('block_negative','draw_pad','aper_rot','vector_based','draw_holes','mirror_code','rotate_code','offset')) {
         $copy=$doc.CloneNode($true)
         $copy.SelectSingleNode("//artwork_film[art_film_type/film_name='TOP']/art_film_block_type/"+$field).InnerText='unsupported'
         $rejected=$false;try { $p=ConvertFrom-SiParameters $copy;$null=@(Get-PrmCopperFilms $p $layers) } catch { $rejected=$true }
