@@ -38,9 +38,9 @@ V49.7：免開 SI 放寬 Film 出圖選項。V49.6：原流程也用 Mapping 檔
 - [組內功能介紹與使用教學](docs/IPC2581_Overlay_team_intro.pptx)
 - [主管簡報：導入效益說明](docs/IPC2581_Overlay_manager_brief.pptx)
 
-## 介面示意（V49.4）
+## 介面示意（V49.7）
 
-![IPC-2581 疊圖比對 V49.4 示意圖](docs/IPC2581_Overlay_v49_4_mockup.png)
+![IPC-2581 疊圖比對 V49.7 示意圖](docs/IPC2581_Overlay_v49_7_mockup.png)
 
 ## 版本紀錄
 
