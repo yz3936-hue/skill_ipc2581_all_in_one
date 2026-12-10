@@ -69,5 +69,4 @@ Windows、Allegro PCB Editor 17.2／17.4／24.1／25.1、Windows PowerShell 5.1�
 **實測（2026-12-07，Allegro 17.4，免開 SI）：** V49.1 非銅層 6 張底片匯出、XML 類別核對、匯入為黃色參考層皆正常；覆蓋舊 IPC 參考層的流程可完成。
 **V49.4 實測（2026-12-07，Allegro 17.4，免開 SI）：** 以已疊過圖的成品（28 MB，含 19 個舊 IPC 層、約 6 萬個圖形）當 Final 選擇覆蓋：每層只刪除該層自己的圖形（其他圖層略過數 0、Allegro 無刪除警告）；清除後 Final 回到 12,283,692 bytes（原 Final 12,283,676 bytes），重疊後成品 28,206,172 bytes，與第一次疊圖成品相同；非銅層 6/6 通過。
 **V49.7 實測（2026-12-10，Allegro 17.4）：** 一張 Film 全部未設 IPC 類別、內層未勾 Vector based pad behavior 的 SI（V49.5 走原流程，非銅層 0／6）改走免開 SI；6 張非銅層以正確類別匯出（SOLDERMASK／PASTEMASK／SILKSCREEN），核對 6／6 通過，成品多出 6 個非銅層黃色參考層；Final 原色未變。
-**V49.5 實測：** 同事電腦（Allegro 不在目前資料夾找 SKILL 檔）已可正常執行（使用者回報）。
 V49.2 實測：舊 IPC 層為空時可清除。V49.3 實測發現誤刪 Final 圖形，已撤回。24.1／25.1／17.2 尚待實測。
